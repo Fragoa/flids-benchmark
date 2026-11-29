@@ -1,0 +1,89 @@
+\documentclass[journal,10pt]{IEEEtran}
+\usepackage{amsmath,amssymb,booktabs,array,graphicx,cite,url,microtype}
+\graphicspath{{figs/}}
+\newcommand{\tp}{\mathrm{TPR}}
+\newcommand{\fpr}{\mathrm{FPR}}
+\raggedbottom
+\begin{document}
+\title{Supplementary Material: Legacy Fixed-Schedule Diagnostics and Statistical Synthesis for FLIDS}
+\author{Author names and affiliations withheld for review}
+\maketitle
+
+\section{Fixed-Schedule Cross-Dataset Synthesis}
+This supplement archives the complete fixed-schedule benchmark (30 communication rounds, one local epoch, Adam at learning rate $10^{-3}$, batch size 256, local-round sample cap 1,024 on Edge-IIoTset and 512 on NF-UQ-NIDS-v2; FedProx $\mu=0.01$; seeds $\{0, 42, 123, 2026, 3407\}$) that preceded the source-only tuned primary protocol in the main manuscript.
+
+Table~\ref{tab:s_all9} summarizes nine centralized, local, and federated learners across the unseen attack-family task on Edge-IIoTset and the held-out source-dataset task on NF-UQ-NIDS-v2 at a nominal 1\% source-validation FPR target. Table~\ref{tab:s_per_domain} details per-dataset recall and realized target FPR for Random Forest, LightGBM, and FedAvg.
+
+\begin{table}[t]
+\centering
+\caption{Fixed-schedule nine-method synthesis at 1\% source FPR (OS: Edge-IIoTset unseen-family recall; CD: NetFlow cross-dataset).}
+\label{tab:s_all9}
+\scriptsize\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{OS rec.} & \textbf{CD rec.} & \textbf{CD FPR} & \textbf{CD AUC}\\
+\midrule
+Pooled LightGBM & \textbf{83.39} & 49.64 & 24.93 & .601\\
+Random Forest & 72.46 & \textbf{62.45} & 31.53 & .634\\
+Pooled MLP & 44.26 & 39.14 & 6.44 & .746\\
+Logistic regression & 3.68 & 26.78 & 23.40 & .537\\
+Local MLP ensemble & 14.59 & 20.61 & 2.46 & .729\\
+FedAvg & 15.04 & 8.50 & 1.53 & .786\\
+FedProx & 15.04 & 8.22 & 1.53 & .786\\
+FedAdam & 6.39 & 5.00 & 2.38 & .528\\
+FedYogi & 6.39 & 5.00 & 2.39 & .527\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Per-dataset fixed-schedule target recall / target FPR (\%) at 1\% source FPR.}
+\label{tab:s_per_domain}
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Held-out target} & \textbf{RF} & \textbf{LightGBM} & \textbf{FedAvg}\\
+\midrule
+UNSW-NB15 & 24.68/37.82 & 18.63/28.92 & 1.33/0.07\\
+ToN-IoT & 58.97/39.16 & 55.70/29.94 & 7.83/1.31\\
+BoT-IoT & 77.41/13.90 & 84.22/10.69 & 23.90/4.64\\
+CSE-CIC-2018 & 88.74/35.26 & 40.00/30.17 & 0.92/0.09\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Calibration, Feature Sensitivity, and Alert Budgets}
+Source-fitted probability calibration failed to transfer uniformly under the fixed-schedule protocol. For LightGBM, raw source ECE was 0.015 while raw target ECE rose to 0.326; source-fitted Platt scaling worsened target ECE to 0.342. FedAvg changed from source ECE 0.098 to target ECE 0.228 (0.225 with source Platt scaling). Under a worst-source threshold, LightGBM shifted from 49.64\% recall / 24.93\% target FPR to 35.3\% / 16.1\%, while FedAvg shifted from 8.50\% / 1.53\% to 1.31\% / 0.43\%.
+
+At an assumed 1\% attack prevalence, Fig.~\ref{fig:s_alerts} and Table~\ref{tab:s_budget} report projected alert counts, run-averaged precision, and budget-violation rates when alert caps of 500 or 1,000 alarms per 100,000 flows are set on source scores only.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=.94\textwidth]{prevalence_operational.pdf}
+\caption{Projected alerts per 100,000 flows (left) and mean per-run precision (right) at 1\% assumed prevalence under the fixed-schedule protocol.}
+\label{fig:s_alerts}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Fixed-schedule alert-budget transfer at 1\% assumed prevalence.}
+\label{tab:s_budget}
+\scriptsize\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Budget} & \textbf{Target alerts} & \textbf{Viol. \%}\\
+\midrule
+LightGBM & 500 & 10 & 0\\
+Pooled MLP & 500 & 1,110 & 45\\
+Local MLP & 500 & 563 & 40\\
+FedAvg & 500 & 170 & 10\\
+FedProx & 500 & 147 & 5\\
+Pooled MLP & 1,000 & 3,454 & 65\\
+FedAvg & 1,000 & 1,015 & 35\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Integrity Audit and Statistical Protocol}
+The NF-UQ-NIDS-v2 fingerprint audit on 40,000 stratified records identified 475 extra duplicate-feature rows, no cross-source fingerprint group, and no binary-label conflict. On Edge-IIoTset (354,639 rows), 123 extra duplicates appeared under a broad signature and 27 groups exhibited binary-label conflicts when projected into Safe-30. For statistical synthesis, seeds were averaged within each holdout before summarizing across the four independent holdouts; paired contrasts matched holdout and seed before subtraction.
+\end{document}

@@ -52,61 +52,61 @@ C_GREY = "#78909c"
 
 
 def make_pipeline_figure():
-    """Fig. 1: Minimal, zero-overflow pipeline diagram."""
-    fig, ax = plt.subplots(figsize=(7.0, 2.05))
+    """Fig. 1: Compact, snug-fit pipeline diagram matching Times typography."""
+    fig, ax = plt.subplots(figsize=(7.0, 1.48))
     ax.set_xlim(0, 10.0)
-    ax.set_ylim(0, 2.75)
+    ax.set_ylim(0, 2.05)
     ax.axis("off")
 
     def box(x, y, w, h, title, body, fc, ec):
         rect = patches.FancyBboxPatch(
-            (x, y), w, h, boxstyle="round,pad=0.04,rounding_size=0.09",
-            facecolor=fc, edgecolor=ec, linewidth=1.0
+            (x, y), w, h, boxstyle="round,pad=0.03,rounding_size=0.08",
+            facecolor=fc, edgecolor=ec, linewidth=0.95
         )
         ax.add_patch(rect)
-        ax.text(x + w / 2, y + h - 0.18, title, ha="center", va="top",
-                fontsize=8.3, fontweight="bold", color="#1a252f")
-        ax.text(x + w / 2, y + h / 2 - 0.14, body, ha="center", va="center",
-                fontsize=7.3, color="#263238", linespacing=1.35)
+        ax.text(x + w / 2, y + h - 0.14, title, ha="center", va="top",
+                fontsize=8.1, fontweight="bold", color="#1a252f")
+        ax.text(x + w / 2, y + (h - 0.34) / 2 + 0.03, body, ha="center", va="center",
+                fontsize=7.2, color="#263238", linespacing=1.25)
 
     def arrow(x1, y1, x2, y2):
         ax.annotate(
             "", xy=(x2, y2), xytext=(x1, y1),
-            arrowprops=dict(arrowstyle="-|>", color="#37474f", lw=1.1, mutation_scale=10)
+            arrowprops=dict(arrowstyle="-|>", color="#37474f", lw=1.05, mutation_scale=9.5)
         )
 
-    box(0.08, 0.25, 2.05, 2.25,
+    box(0.08, 0.34, 2.05, 1.38,
         "1. Source Split",
         "3 source datasets\nFit (70%) · Stop (10%)\nCal (10%) · Test (10%)",
         fc="#eef5fb", ec=C_BLUE)
 
-    box(2.58, 0.25, 2.10, 2.25,
+    box(2.58, 0.34, 2.10, 1.38,
         "2. Model Selection",
         "19 learners · 4 trials\nInner LOSO pAUC@5%\nNo target labels",
         fc="#f3effa", ec="#5e4b8b")
 
-    box(5.15, 1.48, 2.25, 1.02,
+    box(5.15, 1.12, 2.25, 0.84,
         "3a. Source Thresholds",
-        "Empirical · Conformal\nFedRAT (Wilks scalar)",
+        "Empirical · Conformal · FedRAT",
         fc="#fef4e8", ec=C_ORANGE)
 
-    box(5.15, 0.25, 2.25, 1.02,
+    box(5.15, 0.10, 2.25, 0.84,
         "3b. Unlabeled Target",
-        "UT-Quantile · UT-RAT\nOptional FedBN_TTA",
+        "UT-Quantile · UT-RAT · AdaBN",
         fc="#ebf7ee", ec=C_GREEN)
 
-    box(7.85, 0.25, 2.05, 2.25,
+    box(7.85, 0.34, 2.05, 1.38,
         "4. Target Evaluation",
         "Held-out dataset or\nfuture time block\nFPR · Cov. · Tail Rec.",
         fc="#fdeeee", ec=C_RED)
 
-    arrow(2.18, 1.38, 2.53, 1.38)
-    arrow(4.73, 1.88, 5.10, 1.98)
-    arrow(4.73, 0.88, 5.10, 0.76)
-    arrow(7.45, 1.98, 7.80, 1.82)
-    arrow(7.45, 0.76, 7.80, 0.94)
+    arrow(2.17, 1.03, 2.54, 1.03)
+    arrow(4.72, 1.34, 5.11, 1.54)
+    arrow(4.72, 0.72, 5.11, 0.52)
+    arrow(7.44, 1.54, 7.81, 1.32)
+    arrow(7.44, 0.52, 7.81, 0.74)
 
-    fig.tight_layout(pad=0.15)
+    fig.tight_layout(pad=0.08)
     fig.savefig(FIGS / "protocol_pipeline.pdf", bbox_inches="tight")
     plt.close(fig)
 
@@ -410,11 +410,101 @@ def make_day3_temporal_ablation_figure():
     plt.close(fig)
 
 
+
+
+def make_tail_calibration_figure(results_zip=None):
+    """Fig. 4: Regenerate FedAvg ROC + target-benign calibration in unified Liberation Serif typography."""
+    import io, zipfile
+    zpath = Path(results_zip) if results_zip else (ROOT.parent / "kaggle_data" / "FLIDS_Master_V3_Fresh_Results.zip")
+    if not zpath.exists():
+        print("Skipping tail_calibration.pdf (archive not found at", zpath, ")")
+        return
+    with zipfile.ZipFile(zpath) as z:
+        op = pd.read_csv(z.open("summary/operating.csv"))
+        b = op.query('track=="nf" and alpha==0.01 and status=="evaluated" and scenario=="native" and participation==1 and method=="FedAvg"').copy()
+        f = pd.read_csv(z.open("summary/few_shot.csv")).query('track=="nf" and scenario=="native" and participation==1 and method=="FedAvg"')
+
+        domains = sorted(b["held"].unique())
+        short_dom = {"NF-BoT-IoT": "BoT-IoT", "NF-CSE-CIC-IDS2018": "CSE-CIC-2018", "NF-ToN-IoT": "ToN-IoT", "NF-UNSW-NB15": "UNSW-NB15"}
+        seed_colors = ["#1b6ca8", "#c85a17", "#2e7d32", "#b71c1c", "#6a1b9a"]
+
+        fig, axes = plt.subplots(2, 4, figsize=(7.05, 3.35), sharey="row")
+        for j, h in enumerate(domains):
+            ax_top = axes[0, j]
+            sub = b[b["held"] == h].sort_values("seed")
+            for k, (_, row) in enumerate(sub.iterrows()):
+                a = np.load(io.BytesIO(z.read(f"bundles/{row.bundle}/scores.npz")), allow_pickle=False)
+                ty, ts = a["target_y"], a["target_scores"]
+                # Fast pure-numpy ROC (avoids sklearn dependency if unavailable)
+                order = np.argsort(-ts, kind="mergesort")
+                ys = ty[order]
+                tps = np.cumsum(ys == 1)
+                fps = np.cumsum(ys == 0)
+                fp = fps / max(1, fps[-1])
+                tp = tps / max(1, tps[-1])
+                ax_top.plot(np.maximum(fp * 100.0, 0.01), tp * 100.0, lw=0.95, color=seed_colors[k % len(seed_colors)], alpha=0.88)
+                ax_top.scatter([max(row.target_fpr * 100.0, 0.01)], [row.recall * 100.0], s=14, color="#1a252f", zorder=5)
+            ax_top.axvline(1.0, color=C_RED, ls="--", lw=0.85, alpha=0.85)
+            ax_top.set_xscale("log")
+            ax_top.set_xlim(0.01, 100)
+            ax_top.set_ylim(-3, 104)
+            ax_top.set_title(short_dom.get(h, h), fontsize=8.6, pad=4)
+            ax_top.set_xlabel("Target FPR (%)", fontsize=7.8)
+            ax_top.grid(True, linestyle=":", alpha=0.30)
+
+            ax_bot = axes[1, j]
+            v = f[f["held"] == h].groupby("n_target_cal")["recall"].mean()
+            ax_bot.plot(v.index, v.values * 100.0, "o-", color=C_BLUE, ms=3.4, lw=1.25, markeredgecolor="white", markeredgewidth=0.4)
+            ax_bot.set_xlabel("Benign cal. flows", fontsize=7.8)
+            ax_bot.set_ylim(-3, 66)
+            ax_bot.grid(True, linestyle=":", alpha=0.30)
+
+        axes[0, 0].set_ylabel("Attack recall (%)", fontsize=8.2)
+        axes[1, 0].set_ylabel("Attack recall (%)", fontsize=8.2)
+        fig.tight_layout(pad=0.45, w_pad=0.65, h_pad=0.75)
+        fig.savefig(FIGS / "tail_calibration.pdf", bbox_inches="tight")
+        plt.close(fig)
+
+
+def make_heterogeneity_figure():
+    """Fig. 8 (Appendix A): Clean, unified Times-serif redesign of controlled client-allocation ablation."""
+    labs = ["Control", "Qty mild", "Qty sev.", "Lbl mild", "Lbl sev.", "Dom mild", "Dom sev."]
+    recall = [29.37, 27.05, 26.37, 12.18, 3.43, 32.42, 8.50]
+    fpr = [3.14, 3.16, 3.62, 1.92, 1.06, 4.10, 1.53]
+    cols = [C_SLATE, C_GREEN, C_GREEN, C_ORANGE, C_ORANGE, C_RED, C_RED]
+
+    fig, axes = plt.subplots(1, 2, figsize=(6.8, 2.35))
+    x = np.arange(len(labs))
+
+    for ax, vals, ylabel, tag in [
+        (axes[0], recall, "Attack recall (%)", "(a)"),
+        (axes[1], fpr, "Target FPR (%)", "(b)"),
+    ]:
+        bars = ax.bar(x, vals, color=cols, edgecolor="#1a252f", linewidth=0.55, width=0.62, alpha=0.88)
+        for bar, v in zip(bars, vals):
+            ax.text(bar.get_x() + bar.get_width() / 2, v + (0.7 if tag == "(a)" else 0.09),
+                    f"{v:.1f}", ha="center", va="bottom", fontsize=6.8)
+        if tag == "(b)":
+            ax.axhline(1.0, color="#1a252f", ls="--", lw=0.85, alpha=0.85)
+        ax.set_xticks(x)
+        ax.set_xticklabels(labs, rotation=28, ha="right", fontsize=7.4)
+        ax.set_ylabel(ylabel)
+        ax.set_title(tag, pad=4)
+        ax.set_ylim(0, 38 if tag == "(a)" else 4.9)
+        ax.grid(True, axis="y", linestyle=":", alpha=0.35)
+
+    fig.tight_layout(pad=0.45, w_pad=1.2)
+    fig.savefig(FIGS / "heterogeneity.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     make_pipeline_figure()
     make_tuned_operating_figure()
     make_threshold_transfer_figure()
     make_unsupervised_calibration_figure()
     make_day2_extensions_figure()
+    make_tail_calibration_figure()
     make_day3_temporal_ablation_figure()
-    print("Regenerated all 6 main-text PDF figures with unified Nimbus Roman (Times) typography.")
+    make_heterogeneity_figure()
+    print("Regenerated all 8 PDF figures with unified Liberation Serif (Times) typography.")
