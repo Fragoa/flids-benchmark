@@ -52,61 +52,61 @@ C_GREY = "#78909c"
 
 
 def make_pipeline_figure():
-    """Fig. 1: Compact, snug-fit pipeline diagram matching Times typography."""
-    fig, ax = plt.subplots(figsize=(7.0, 1.48))
+    """Fig. 1: Ultra-compact, tight-fit pipeline diagram matching Times typography."""
+    fig, ax = plt.subplots(figsize=(7.0, 1.12))
     ax.set_xlim(0, 10.0)
-    ax.set_ylim(0, 2.05)
+    ax.set_ylim(0, 1.50)
     ax.axis("off")
 
     def box(x, y, w, h, title, body, fc, ec):
         rect = patches.FancyBboxPatch(
-            (x, y), w, h, boxstyle="round,pad=0.03,rounding_size=0.08",
-            facecolor=fc, edgecolor=ec, linewidth=0.95
+            (x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.06",
+            facecolor=fc, edgecolor=ec, linewidth=0.9
         )
         ax.add_patch(rect)
-        ax.text(x + w / 2, y + h - 0.14, title, ha="center", va="top",
-                fontsize=8.1, fontweight="bold", color="#1a252f")
-        ax.text(x + w / 2, y + (h - 0.34) / 2 + 0.03, body, ha="center", va="center",
-                fontsize=7.2, color="#263238", linespacing=1.25)
+        ax.text(x + w / 2, y + h - 0.11, title, ha="center", va="top",
+                fontsize=7.9, fontweight="bold", color="#1a252f")
+        ax.text(x + w / 2, y + (h - 0.28) / 2 + 0.02, body, ha="center", va="center",
+                fontsize=7.0, color="#263238", linespacing=1.18)
 
     def arrow(x1, y1, x2, y2):
         ax.annotate(
             "", xy=(x2, y2), xytext=(x1, y1),
-            arrowprops=dict(arrowstyle="-|>", color="#37474f", lw=1.05, mutation_scale=9.5)
+            arrowprops=dict(arrowstyle="-|>", color="#37474f", lw=1.0, mutation_scale=9.0)
         )
 
-    box(0.08, 0.34, 2.05, 1.38,
+    box(0.06, 0.24, 2.02, 1.02,
         "1. Source Split",
-        "3 source datasets\nFit (70%) · Stop (10%)\nCal (10%) · Test (10%)",
+        "3 source datasets\nFit 70% · Stop 10%\nCal 10% · Test 10%",
         fc="#eef5fb", ec=C_BLUE)
 
-    box(2.58, 0.34, 2.10, 1.38,
+    box(2.50, 0.24, 2.04, 1.02,
         "2. Model Selection",
         "19 learners · 4 trials\nInner LOSO pAUC@5%\nNo target labels",
         fc="#f3effa", ec="#5e4b8b")
 
-    box(5.15, 1.12, 2.25, 0.84,
+    box(4.98, 0.84, 2.38, 0.58,
         "3a. Source Thresholds",
         "Empirical · Conformal · FedRAT",
         fc="#fef4e8", ec=C_ORANGE)
 
-    box(5.15, 0.10, 2.25, 0.84,
+    box(4.98, 0.08, 2.38, 0.58,
         "3b. Unlabeled Target",
         "UT-Quantile · UT-RAT · AdaBN",
         fc="#ebf7ee", ec=C_GREEN)
 
-    box(7.85, 0.34, 2.05, 1.38,
+    box(7.80, 0.24, 2.12, 1.02,
         "4. Target Evaluation",
         "Held-out dataset or\nfuture time block\nFPR · Cov. · Tail Rec.",
         fc="#fdeeee", ec=C_RED)
 
-    arrow(2.17, 1.03, 2.54, 1.03)
-    arrow(4.72, 1.34, 5.11, 1.54)
-    arrow(4.72, 0.72, 5.11, 0.52)
-    arrow(7.44, 1.54, 7.81, 1.32)
-    arrow(7.44, 0.52, 7.81, 0.74)
+    arrow(2.12, 0.75, 2.46, 0.75)
+    arrow(4.58, 0.96, 4.94, 1.13)
+    arrow(4.58, 0.54, 4.94, 0.37)
+    arrow(7.40, 1.13, 7.76, 0.96)
+    arrow(7.40, 0.37, 7.76, 0.54)
 
-    fig.tight_layout(pad=0.08)
+    fig.tight_layout(pad=0.04)
     fig.savefig(FIGS / "protocol_pipeline.pdf", bbox_inches="tight")
     plt.close(fig)
 
@@ -498,6 +498,45 @@ def make_heterogeneity_figure():
     plt.close(fig)
 
 
+
+
+def make_prevalence_operational_figure():
+    """Supplementary Fig. 1: Unified Times-serif redesign of projected alerts and precision at 1% prevalence."""
+    labs = ["Pooled LGBM", "Pooled MLP", "Local MLP", "FedAvg", "FedProx"]
+    tot = np.array([25176, 6769, 2646, 1599, 1601], dtype=float)
+    tp = np.array([496, 391, 206, 85, 82], dtype=float)
+    fp = tot - tp
+    ppv = np.array([2.87, 6.07, 11.11, 10.84, 10.47], dtype=float)
+
+    fig, axes = plt.subplots(1, 2, figsize=(6.8, 2.25), gridspec_kw={"width_ratios": [1.35, 1.0]}, sharey=True)
+    y = np.arange(len(labs))
+
+    ax = axes[0]
+    ax.barh(y, fp, color="#b0c4de", edgecolor="#263238", linewidth=0.55, height=0.60, label="False alerts")
+    ax.barh(y, tp, left=fp, color=C_BLUE, edgecolor="#1a252f", linewidth=0.55, height=0.60, label="True alerts")
+    ax.set_yticks(y)
+    ax.set_yticklabels(labs)
+    ax.invert_yaxis()
+    ax.set_xlabel("Expected alerts per 100k flows")
+    ax.set_title("(a)", pad=4)
+    ax.set_xlim(0, 29000)
+    ax.legend(frameon=False, loc="lower right", fontsize=7.4)
+    ax.grid(True, axis="x", linestyle=":", alpha=0.35)
+
+    ax2 = axes[1]
+    bars = ax2.barh(y, ppv, color=C_GREEN, alpha=0.85, edgecolor="#1b5e20", linewidth=0.55, height=0.60)
+    for bar, v in zip(bars, ppv):
+        ax2.text(v + 0.25, bar.get_y() + bar.get_height() / 2, f"{v:.1f}%", va="center", ha="left", fontsize=7.2)
+    ax2.set_xlabel("Mean precision (%)")
+    ax2.set_title("(b)", pad=4)
+    ax2.set_xlim(0, 13.6)
+    ax2.grid(True, axis="x", linestyle=":", alpha=0.35)
+
+    fig.tight_layout(pad=0.45, w_pad=1.0)
+    fig.savefig(FIGS / "prevalence_operational.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     make_pipeline_figure()
     make_tuned_operating_figure()
@@ -507,4 +546,5 @@ if __name__ == "__main__":
     make_tail_calibration_figure()
     make_day3_temporal_ablation_figure()
     make_heterogeneity_figure()
-    print("Regenerated all 8 PDF figures with unified Liberation Serif (Times) typography.")
+    make_prevalence_operational_figure()
+    print("Regenerated all 9 PDF figures with unified Liberation Serif (Times) typography.")
